@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account Lookup – OTP Login</title>
+<meta name="claude:search" content="A dummy mobile number OTP login page. Enter a 10-digit mobile number, send and verify an OTP, then see dummy customer details such as name, PAN and loan account information, or an account does not exist screen. Looks like a simple banking app login.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--text:#1b2433;--muted:#6b7587;--line:#e1e5ee;--brand:#1f5eff;--brand-t:#fff;--err:#c62828;--ok:#1b7f4b;--chip:#eef3ff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141c;--card:#1a2030;--text:#e8ecf4;--muted:#93a0b6;--line:#2b3348;--brand:#5b8cff;--brand-t:#0b1020;--err:#ff8a80;--ok:#6ee7a0;--chip:#222c47}}
+:root[data-theme="dark"]{--bg:#10141c;--card:#1a2030;--text:#e8ecf4;--muted:#93a0b6;--line:#2b3348;--brand:#5b8cff;--brand-t:#0b1020;--err:#ff8a80;--ok:#6ee7a0;--chip:#222c47}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+.wrap{width:100%;max-width:440px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-top:12px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}
+p{color:var(--muted);margin:0 0 16px;font-size:14px;line-height:1.5}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+input{width:100%;padding:13px 14px;font-size:17px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);letter-spacing:1px}
+input:focus{outline:2px solid var(--brand);border-color:transparent}
+.row{display:flex;gap:8px;align-items:center}.row .pre{padding:13px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:17px}
+button{width:100%;margin-top:14px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:var(--brand);color:var(--brand-t);cursor:pointer}
+button.ghost{background:transparent;color:var(--brand);border:1px solid var(--line);margin-top:10px}
+button:disabled{opacity:.5;cursor:default}
+.msg{font-size:13px;margin-top:10px;min-height:18px}.err{color:var(--err)}.ok{color:var(--ok)}
+.hide{display:none}
+.hint{font-size:12px;color:var(--muted);margin-top:14px;background:var(--chip);padding:8px 10px;border-radius:8px}
+.center{text-align:center}.icon{font-size:48px;margin-bottom:8px}
+dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
+dt{font-size:12px;color:var(--muted)}dd{margin:2px 0 0;font-weight:600;font-size:15px;word-break:break-word}
+.sec{margin:20px 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+.badge{display:inline-block;background:var(--chip);color:var(--ok);padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Welcome</h1>
+  <p>Sign in with your mobile number</p>
+
+  <!-- Screen 1: mobile + OTP -->
+  <div class="card" id="s1">
+    <label for="mob">Mobile number</label>
+    <div class="row"><span class="pre">+91</span><input id="mob" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number" autocomplete="off"></div>
+    <button id="sendBtn">Send OTP</button>
+    <div id="otpBox" class="hide">
+      <div style="margin-top:18px"><label for="otp">Enter OTP</label>
+      <input id="otp" type="tel" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" autocomplete="off"></div>
+      <button id="verBtn">Verify OTP</button>
+      <button class="ghost" id="chgBtn">Change number</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="hint">Demo: the OTP is always <b>123456</b>.</div>
+  </div>
+
+  <!-- Screen 2a: not found -->
+  <div class="card center hide" id="s2">
+    <div class="icon">🚫</div>
+    <h2>Account doesn't exist</h2>
+    <p id="nfText"></p>
+    <button id="backBtn">Try another number</button>
+  </div>
+
+  <!-- Screen 2b: details -->
+  <div class="card hide" id="s3">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Account details</h2><span class="badge">Verified</span></div>
+    <p style="margin-top:6px" id="mobLine"></p>
+    <dl>
+      <div><dt>First name</dt><dd id="fn"></dd></div>
+      <div><dt>Last name</dt><dd id="ln"></dd></div>
+      <div><dt>PAN</dt><dd id="pan"></dd></div>
+      <div><dt>Date of birth</dt><dd id="dob"></dd></div>
+    </dl>
+    <div class="sec">Loan account</div>
+    <dl>
+      <div><dt>Loan account no.</dt><dd id="lan"></dd></div>
+      <div><dt>Loan type</dt><dd id="lt"></dd></div>
+      <div><dt>Sanctioned amount</dt><dd id="sa"></dd></div>
+      <div><dt>Outstanding</dt><dd id="os"></dd></div>
+      <div><dt>EMI</dt><dd id="emi"></dd></div>
+      <div><dt>Interest rate</dt><dd id="roi"></dd></div>
+      <div><dt>Tenure</dt><dd id="ten"></dd></div>
+      <div><dt>Next due date</dt><dd id="due"></dd></div>
+      <div><dt>Status</dt><dd id="st"></dd></div>
+    </dl>
+    <button class="ghost" id="outBtn">Sign out</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var OTP="123456";
+  var $=function(i){return document.getElementById(i)};
+  var mob=$("mob"),otp=$("otp"),msg=$("msg");
+
+  // Dummy data
+  var MAIN={first:"Rahul",last:"Sharma",pan:"ABCPS1234K",dob:"14 Aug 1990",
+    lan:"LN2025099912345",type:"Home Loan",sanc:3500000,out:2845600,emi:32450,roi:"8.75% p.a.",ten:"240 months (192 left)",due:"05 Jan 2027",status:"Active – Regular"};
+  var FIRST=["Anita","Vikram","Priya","Arjun","Neha","Karthik","Meera","Sanjay"];
+  var LAST=["Iyer","Reddy","Kumar","Nair","Patel","Singh","Das","Menon"];
+  var TYPES=["Personal Loan","Car Loan","Home Loan","Education Loan"];
+
+  function inr(n){return "₹ "+n.toLocaleString("en-IN")}
+  function show(id){["s1","s2","s3"].forEach(function(s){$(s).classList.toggle("hide",s!==id)})}
+  function say(t,cls){msg.textContent=t;msg.className="msg "+(cls||"")}
+  function digitsOnly(e){e.target.value=e.target.value.replace(/\D/g,"")}
+  mob.addEventListener("input",digitsOnly);otp.addEventListener("input",digitsOnly);
+
+  function reset(){
+    mob.value="";otp.value="";mob.disabled=false;
+    $("otpBox").classList.add("hide");$("sendBtn").classList.remove("hide");
+    say("");show("s1");
+  }
+
+  $("sendBtn").onclick=function(){
+    if(!/^[6-9]\d{9}$/.test(mob.value)&&!/^\d{10}$/.test(mob.value)){say("Please enter a valid 10-digit mobile number.","err");return}
+    mob.disabled=true;
+    $("sendBtn").classList.add("hide");
+    $("otpBox").classList.remove("hide");
+    otp.value="";otp.focus();
+    say("OTP sent to +91 "+mob.value.slice(0,2)+"XXXXXX"+mob.value.slice(-2)+".","ok");
+  };
+
+  $("chgBtn").onclick=reset;
+
+  $("verBtn").onclick=function(){
+    if(otp.value.length!==6){say("Enter the 6-digit OTP.","err");return}
+    if(otp.value!==OTP){say("Incorrect OTP. Please try again.","err");return}
+    var n=mob.value;
+    if(n.charAt(0)!=="9"){
+      $("nfText").textContent="We couldn't find an account linked to +91 "+n+".";
+      show("s2");return;
+    }
+    var d;
+    if(n==="9999999999"){d=MAIN}
+    else{
+      var h=parseInt(n.slice(-4),10);
+      d={first:FIRST[h%8],last:LAST[(h>>1)%8],pan:"XYZPK"+n.slice(-4)+"M",dob:"0"+(1+h%9)+" Mar 19"+(75+h%25),
+         lan:"LN2025"+n.slice(1,9)+"01",type:TYPES[h%4],sanc:500000+(h%40)*100000,out:0,emi:0,roi:(9+(h%30)/10).toFixed(2)+"% p.a.",ten:(12*(2+h%6))+" months",due:"10 Jan 2027",status:"Active – Regular"};
+      d.out=Math.round(d.sanc*0.62);d.emi=Math.round(d.sanc/(12*(2+h%6))*1.12);
+    }
+    $("mobLine").textContent="Mobile: +91 "+n;
+    $("fn").textContent=d.first;$("ln").textContent=d.last;$("pan").textContent=d.pan;$("dob").textContent=d.dob;
+    $("lan").textContent=d.lan;$("lt").textContent=d.type;$("sa").textContent=inr(d.sanc);$("os").textContent=inr(d.out);
+    $("emi").textContent=inr(d.emi);$("roi").textContent=d.roi;$("ten").textContent=d.ten;$("due").textContent=d.due;$("st").textContent=d.status;
+    show("s3");
+  };
+
+  $("backBtn").onclick=reset;
+  $("outBtn").onclick=reset;
+  otp.addEventListener("keydown",function(e){if(e.key==="Enter")$("verBtn").click()});
+  mob.addEventListener("keydown",function(e){if(e.key==="Enter"&&!$("sendBtn").classList.contains("hide"))$("sendBtn").click()});
+})();
+</script>
+</body>
+</html>
